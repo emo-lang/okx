@@ -1,0 +1,76 @@
+import "websocket"
+import "json"
+
+struct Client {
+  def init(symbols Array[Coin]) {
+    self.symbols = symbols
+  }
+
+  def connect(fn Block) {
+    const (R.ok, conn) = websocket.with_proxy("127.0.0.1", 7892)
+                                  .connect_url(self.endpoint(), 10.0)
+    const (R.ok, _) = conn.send_text(self.sub())
+    while true {
+      case conn.recv_message() {
+        (R.ok, data) then {
+          fn(self.prepare(data))
+        }
+        (R.error, why) then {
+          println("got error: ${why}")
+          break
+        }
+      }
+    }
+  }
+
+  def endpoint() String {
+    return "wss://wspap.okx.com/ws/v5/public"
+  }
+
+  def sub() String {
+    var param = {"id": "9527", "op": "subscribe", "args": self.build_symbol_args()
+    }
+
+    return json.encode(param)
+  }
+
+  // {"arg":{"channel":"tickers","instId":"BTC-USDT"},"data":[{"instType":"SPOT","instId":"BTC-USDT","last":"50932.8","lastSz":"0.25800056","askPx":"50933.1","askSz":"0.00716956","bidPx":"50932.4","bidSz":"2.12326662","open24h":"48230.9","high24h":"51692.6","low24h":"47705.2","sodUtc0":"49996.7","sodUtc8":"48892.9","volCcy24h":"12588860870.059607061","vol24h":"250327.75098937","ts":"1798683448867"}]}
+  def prepare(data String) Map[String, String] {
+    const (R.ok, res) = json.decode(data)
+
+    // res 有两种格式
+    // 1. OKX 对订阅事件的确认
+    // 2. 真正的行情数据
+
+    if res.has("event") {
+      return {"skip": "0.0"}
+    }
+
+    const symbol = res.get("arg").get("instId").as_string()
+    const price = res.get("data").at(0).get("last").as_string()
+
+    return {symbol: price}
+  }
+
+  def build_symbol_args() Array[Map[String, String]] {
+    return self.symbols.map() -> (coin Coin) {
+      return {"channel":"tickers", "instId": self.inst_id(coin)}
+    }
+  }
+
+  def inst_id(coin Coin) String {
+    case coin {
+      .btc then { return "BTC-USDT" }
+      .eth then { return "ETH-USDT" }
+      .sol then { return "SOL-USDT" }
+      .ltc then { return "LTC-USDT" }
+    }
+  }
+}
+
+enum Coin {
+  btc
+  eth
+  sol
+  ltc
+}

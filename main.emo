@@ -1,0 +1,8 @@
+// okx, scaffolded by `emo new` — run it with `emo run main.emo`.
+
+const coin = src.ws.Coin
+src.lib.fetch_prices([coin.btc, coin.ltc]) -> (result Map) {
+  if !result.has("skip") {
+    println("price data: ${result}")
+  }
+}

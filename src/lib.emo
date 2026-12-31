@@ -1,0 +1,7 @@
+// okx's source tree: every .emo file under the package root is a
+// module at its path, so this file is the module `src.lib`.
+
+def fetch_prices(coins Array[src.ws.Coin], fn Block) {
+  const c = src.ws.Client.new(coins)
+  c.connect(fn)
+}

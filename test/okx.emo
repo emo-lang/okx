@@ -1,0 +1,12 @@
+// Tests for src/lib.emo's greet — run them with `emo test`.
+
+const coin = src.ws.Coin
+def test_build_args() {
+  const c = src.ws.Client.new([coin.btc, coin.ltc])
+  const r = c.build_symbol_args()
+
+  expect_equal(2, r.length())
+
+  const a = {"channel":"tickers", "instId":"BTC-USDT"}
+  expect_equal(a, r[0])
+}
